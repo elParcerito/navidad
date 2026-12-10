@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎄 Luces de Navidad - Casa</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #ef4444;
+      --green: #22c55e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px;
+    }
+    .card {
+      background: var(--card); width: 100%; max-width: 400px; border-radius: 20px;
+      padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.4); border: 1px solid #334155;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; text-align: center; }
+    p.sub { margin: 0 0 20px; text-align: center; color: var(--muted); font-size: 0.9rem; }
+    .clock {
+      background: #0f172a; padding: 12px; border-radius: 12px; text-align: center;
+      font-size: 1.3rem; font-weight: 700; margin-bottom: 20px; color: #38bdf8;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    button {
+      border: none; border-radius: 12px; padding: 14px; font-size: 1rem; font-weight: 600;
+      cursor: pointer; transition: transform 0.1s, opacity 0.2s; color: white;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-on { background: var(--green); }
+    .btn-off { background: var(--accent); }
+    .btn-save { background: #3b82f6; width: 100%; margin-top: 8px; }
+    .btn-status { background: #475569; width: 100%; margin-top: 10px; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    input[type="time"] {
+      width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #475569;
+      background: #0f172a; color: white; font-size: 1.1rem;
+    }
+    .status-box {
+      margin-top: 16px; padding: 12px; border-radius: 10px; background: #0f172a;
+      font-size: 0.85rem; color: #cbd5e1; text-align: center; min-height: 44px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎄 Luces de Navidad</h1>
+    <p class="sub">Control Familiar • La Cisterna</p>
+
+    <div class="clock" id="relojChile">--:--:--</div>
+
+    <div class="row">
+      <button class="btn-on" onclick="enviarOrden('/on')">💡 Encender</button>
+      <button class="btn-off" onclick="enviarOrden('/off')">🌑 Apagar</button>
+    </div>
+
+    <hr style="border-color: #334155; margin: 18px 0;">
+
+    <div class="row">
+      <div class="field">
+        <label>⏰ Hora Encendido</label>
+        <input type="time" id="horaOn" value="20:30">
+      </div>
+      <div class="field">
+        <label>🌙 Hora Apagado</label>
+        <input type="time" id="horaOff" value="00:30">
+      </div>
+    </div>
+
+    <button class="btn-save" onclick="guardarHorario()">💾 Guardar Horario Automático</button>
+    <button class="btn-status" onclick="enviarOrden('/estado')">📊 Pedir Hora y Estado a la ESP32</button>
+
+    <div class="status-box" id="estadoMsg">Listo para enviar órdenes a la ESP32</div>
+  </div>
+
+  <script>
+    const BOT_USER = "Luz_sala_bot";
+
+    // Reloj en tiempo real con hora oficial de Santiago de Chile
+    function actualizarReloj() {
+      const ahora = new Date().toLocaleTimeString("es-CL", { timeZone: "America/Santiago" });
+      document.getElementById("relojChile").textContent = "🇨🇱 " + ahora;
+    }
+    setInterval(actualizarReloj, 1000);
+    actualizarReloj();
+
+    // Guarda las horas elegidas en el navegador del celular
+    window.onload = () => {
+      if (localStorage.getItem("hOn")) document.getElementById("horaOn").value = localStorage.getItem("hOn");
+      if (localStorage.getItem("hOff")) document.getElementById("horaOff").value = localStorage.getItem("hOff");
+    };
+
+    function enviarOrden(comando) {
+      const box = document.getElementById("estadoMsg");
+      box.textContent = "Abriendo Telegram para enviar: " + comando;
+      // Abre el chat directo con el comando prellenado
+      const url = `https://t.me/${BOT_USER}?text=${encodeURIComponent(comando)}`;
+      window.open(url, "_blank");
+    }
+
+    function guardarHorario() {
+      const hOn = document.getElementById("horaOn").value;
+      const hOff = document.getElementById("horaOff").value;
+      if (!hOn || !hOff) return;
+      localStorage.setItem("hOn", hOn);
+      localStorage.setItem("hOff", hOff);
+      enviarOrden(`/config ${hOn} ${hOff}`);
+    }
+  </script>
+</body>
+</html>
